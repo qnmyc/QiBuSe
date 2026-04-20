@@ -9,6 +9,7 @@ function App()
     return (
         <div>
             <h1>QiBuSe Web Interaction</h1>
+            <p>QiBuSe Web Interaction</p>
         </div>
     )
 }
