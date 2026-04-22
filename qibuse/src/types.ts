@@ -1,5 +1,1 @@
-// 全局通用类型（补充缺失的 Tag 定义）
-export interface Tag {
-    id: string;
-    name: string;
-}
+锘縠xport type { Tag } from './tags';

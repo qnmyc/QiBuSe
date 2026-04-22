@@ -1,25 +1,25 @@
-/* eslint-disable react-refresh/only-export-components */
+ï»¿/* eslint-disable react-refresh/only-export-components */
 import { createContext, useState, useContext, type ReactNode } from 'react';
-import { TaskProvider } from './TaskContext'; // °ü¹ü TaskProvider£¬È·±£È«¾Ö¿ÉÓÃ
+import { TaskProvider } from './TaskContext'; // åŒ…è£¹ TaskProviderï¼Œç¡®ä¿å…¨å±€å¯ç”¨
 
-// ¶¨ÒåÖ§³ÖµÄÒ³ÃæIDÀàĞÍ£¨5¸öÒ³Ãæ£©
+// å®šä¹‰æ”¯æŒçš„é¡µé¢IDç±»å‹ï¼ˆ5ä¸ªé¡µé¢ï¼‰
 export type PageId = 'page1' | 'page2' | 'page3' | 'page4' | 'page5';
 
-// ¶¨Òå Context µÄÊı¾İ½á¹¹
+// å®šä¹‰ Context çš„æ•°æ®ç»“æ„
 interface NavigationContextType {
     activePage: PageId;
     setActivePage: (id: PageId) => void;
 }
 
-// ´´½¨ Context
+// åˆ›å»º Context
 const NavigationContext = createContext<NavigationContextType | undefined>(undefined);
 
-// ´´½¨ Provider ×é¼ş
+// åˆ›å»º Provider ç»„ä»¶
 export function NavigationProvider({ children }: { children: ReactNode }) {
-    const [activePage, setActivePage] = useState<PageId>('page1'); // Ä¬ÈÏÏÔÊ¾ page1
+    const [activePage, setActivePage] = useState<PageId>('page1'); // é»˜è®¤æ˜¾ç¤º page1
 
     return (
-        // ÔÚÕâÀï°Ñ TaskProvider °ü¹ü½øÀ´£¬Ê¡È¥ÔÚ App ¸ù´¦ÊÖ¶¯Ìí¼Ó
+        // åœ¨è¿™é‡ŒæŠŠ TaskProvider åŒ…è£¹è¿›æ¥ï¼Œçœå»åœ¨ App æ ¹å¤„æ‰‹åŠ¨æ·»åŠ 
         <TaskProvider>
             <NavigationContext.Provider value={{ activePage, setActivePage }}>
                 {children}
@@ -28,11 +28,11 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     );
 }
 
-// ´´½¨×Ô¶¨Òå Hook ·½±ã×Ó×é¼şµ÷ÓÃ
+// åˆ›å»ºè‡ªå®šä¹‰ Hook æ–¹ä¾¿å­ç»„ä»¶è°ƒç”¨
 export function useNavigation() {
     const context = useContext(NavigationContext);
     if (!context) {
-        throw new Error('useNavigation ±ØĞëÔÚ NavigationProvider ÄÚ²¿Ê¹ÓÃ');
+        throw new Error('useNavigation å¿…é¡»åœ¨ NavigationProvider å†…éƒ¨ä½¿ç”¨');
     }
     return context;
 }

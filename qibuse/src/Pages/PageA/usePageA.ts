@@ -1,52 +1,125 @@
-/* eslint-disable react-hooks/set-state-in-effect */
-// src/pages/PageA/usePageA.ts
-import { useState, useEffect, useCallback } from 'react';
-import { useNavigation } from '../../NavigationContext'; // ÉÏ²ãÒÀÀµµÄ³éÏó×¢Èëµã
-import type { UserData } from './types';
-import { useTasks } from '../../TaskContext'; // Ê¹ÓÃÈ«¾ÖÈÎÎñ²Ö¿â
+import { useMemo, useState } from 'react';
+import { useTasks } from '../../TaskContext';
+
+export type DisplayMode = 'todo' | 'schedule';
+
+export type CalendarCell = {
+    day: number | null;
+    hasDot: boolean;
+    isPlaceholder: boolean;
+    isSelected: boolean;
+};
+
+export type CardTone = 'sand' | 'lavender' | 'rose' | 'ice';
+
+export type TaskCard = {
+    id: string;
+    completed?: boolean;
+    subtitle?: string;
+    title: string;
+    tone: CardTone;
+};
+
+export type ScheduleCard = {
+    subtitle?: string;
+    timeRange: string;
+    title: string;
+    tone: CardTone;
+    variant: 'large' | 'compact';
+};
+
+const WEEKDAY_LABELS = ['æ—¥', 'ä¸€', 'äºŒ', 'ä¸‰', 'å››', 'äº”', 'å…­'];
+const MARKED_DAYS = new Set([7, 9, 10, 16]);
+const DEFAULT_SELECTED_DAY = 7;
+
+const DEMO_SCHEDULE_CARDS: ScheduleCard[] = [
+    {
+        title: 'è‹±è¯­é˜…è¯»',
+        subtitle: 'å‘¨äº”è¯¾ä¸Šè¦æ£€æŸ¥',
+        timeRange: '8:00-10:00',
+        tone: 'ice',
+        variant: 'large',
+    },
+    {
+        title: 'é«˜æ•°ä½œä¸š',
+        subtitle: '',
+        timeRange: '10:15-12:00',
+        tone: 'ice',
+        variant: 'large',
+    },
+    {
+        title: 'çœ‹ä¹¦',
+        subtitle: '',
+        timeRange: '12:15-13:00',
+        tone: 'ice',
+        variant: 'compact',
+    },
+];
+
+function formatMonthLabel(date: Date) {
+    return `${date.getFullYear()}å¹´${date.getMonth() + 1}æœˆ`;
+}
+
+function toTaskCard(id: string, title: string, subtitle: string, tone: CardTone, completed?: boolean): TaskCard {
+    return {
+        id,
+        title,
+        subtitle,
+        tone,
+        completed,
+    };
+}
 
 export function usePageA() {
-    // 1. ÉÏ²ãÒÀÀµ×¢Èë (Ö»ÒÀÀµ Hook ÆõÔ¼£¬²»¹ØĞÄÍâ²¿ÈçºÎÊµÏÖ)
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { activePage, setActivePage } = useNavigation();
+    const { tasks } = useTasks();
+    const [selectedDate, setSelectedDate] = useState(DEFAULT_SELECTED_DAY);
+    const [displayMode, setDisplayMode] = useState<DisplayMode>('todo');
 
-    // 2. ×¨ÊôÂß¼­±ß½çÄÚµÄË½ÓĞ×´Ì¬
-    const [userData, setUserData] = useState<UserData | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
+    const today = useMemo(() => new Date(), []);
+    const monthLabel = useMemo(() => formatMonthLabel(today), [today]);
+    const completedCount = 8;
 
-    // È«¾ÖÈÎÎñ²Ö¿â£¨ÒÑ°á³öµ½ TaskContext£©
-    const { tasks, addTask } = useTasks();
+    const calendarDays = useMemo<CalendarCell[]>(() => {
+        const year = today.getFullYear();
+        const month = today.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const leadingEmptyCount = new Date(year, month, 1).getDay();
+        const cells: CalendarCell[] = Array.from({ length: leadingEmptyCount }, () => ({
+            day: null,
+            hasDot: false,
+            isPlaceholder: true,
+            isSelected: false,
+        }));
 
-    // 3. ¸±×÷ÓÃ´¦ÀíÖĞÊà (ÀıÈçÀ­È¡Êı¾İ)
-    useEffect(() => {
-        setIsLoading(true);
-        // Ä£Äâ API ÇëÇó
-        setTimeout(() => {
-            setUserData({ id: '101', name: 'Player One' });
-            setIsLoading(false);
-        }, 1000);
-    }, []);
-
-    // ÔÚ userData ¼ÓÔØºó£¬ÏòÈ«¾ÖÈÎÎñ²Ö¿âÌí¼ÓÒ»¸öÊ¾ÀıÈÎÎñ£¨½öÔÚÎ´Ìí¼ÓÈÎÎñÊ±£©
-    useEffect(() => {
-        if (userData && tasks.length === 0) {
-            addTask({ id: 'task-101', title: `ÈÎÎñ for ${userData.name}`, completed: false });
+        for (let day = 1; day <= daysInMonth; day += 1) {
+            cells.push({
+                day,
+                hasDot: MARKED_DAYS.has(day),
+                isPlaceholder: false,
+                isSelected: day === selectedDate,
+            });
         }
-    }, [userData, tasks.length, addTask]);
 
-    // 4. ÒµÎñÂß¼­·½·¨ (½«±»´«µİ¸ø×Ó×é¼ş×÷ÎªÆõÔ¼Êä³ö)
-    const handleWidgetAction = useCallback((userId: string) => {
-        console.log('Action triggered for user:', userId);
-        // ÉõÖÁ¿ÉÒÔÔÚÕâÀïµ÷ÓÃÉÏ²ãÒÀÀµ
-        if (userId === '101') {
-            setActivePage('page2'); // ±ÈÈçÍê³É²Ù×÷ºóÌø×ªµ½ page2
-        }
-    }, [setActivePage]);
+        return cells;
+    }, [selectedDate, today]);
 
-    // 5. ½«Ğ­µ÷ºÃµÄ×´Ì¬ºÍ·½·¨±©Â©¸øÒ³ÃæÈİÆ÷
+    const taskCards = useMemo<TaskCard[]>(() => {
+        const relevantTasks = tasks.filter((task) => (selectedDate === 7 ? task.kind === 'demo' : task.kind === 'user'));
+        return relevantTasks.map((task) => toTaskCard(task.id, task.title, task.remark, task.tone, task.completed));
+    }, [selectedDate, tasks]);
+
+    const scheduleCards = useMemo<ScheduleCard[]>(() => DEMO_SCHEDULE_CARDS, []);
+
     return {
-        userData,
-        isLoading,
-        handleWidgetAction,
+        calendarDays,
+        completedCount,
+        displayMode,
+        monthLabel,
+        scheduleCards,
+        selectedDate,
+        setDisplayMode,
+        setSelectedDate,
+        taskCards,
+        weekdayLabels: WEEKDAY_LABELS,
     };
 }

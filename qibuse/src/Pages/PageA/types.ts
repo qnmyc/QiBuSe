@@ -1,28 +1,23 @@
-// src/Pages/PageA/types.ts
+ï»¿// src/Pages/PageA/types.ts
+import type { Task } from '../../TaskContext';
+import type { Tag } from '../../types';
 
-// 1. ´ÓÈ«¾ÖÒıÈëÍ¨ÓÃÆõÔ¼£¨Task ´Ó TaskContext ÒıÈë£©
-import { Task } from '../../TaskContext';
-import { Tag } from '../../types';
-
-// 2. PageA ×¨ÊôµÄÊı¾İÄ£ĞÍ
 export interface UserData {
     id: string;
     name: string;
 }
 
-// 3. ÕâÀï±£ÁôÖ»ÊôÓÚ PageA µÄ UI ÆõÔ¼
 export interface TaskListProps {
-    tasks: Task[];         // Ê¹ÓÃÈ«¾ÖµÄÈÎÎñÀàĞÍ
-    activeTags: Tag[];     // Ê¹ÓÃÈ«¾ÖµÄ±êÇ©ÀàĞÍ
+    tasks: Task[];
+    activeTags: Tag[];
     onEdit: (id: string) => void;
 }
 
 export interface FilterBarProps {
-    currentMode: 'total' | 'calendar'; // Ö»ÓĞ A Ò³Ãæ²ÅÓĞµÄÏÔÊ¾Ä£Ê½
+    currentMode: 'total' | 'calendar';
     onModeChange: (mode: 'total' | 'calendar') => void;
 }
 
-// 4. SubWidget µÄ props ¶¨Òå£¨SubWidget.tsx ÒÀÀµËü£©
 export interface SubWidgetProps {
     title: string;
     userInfo: UserData | null;

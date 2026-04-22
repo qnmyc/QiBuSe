@@ -1,17 +1,9 @@
-// src/pages/PageA/components/SubWidget.tsx
-import type { SubWidgetProps } from '../types';
+ï»¿import type { SubWidgetProps } from '../types';
 
-export function SubWidget({ title, userInfo, isLoading, onActionClick }: SubWidgetProps) {
-    if (isLoading) return <div>¼ÓÔØÖÐ...</div>;
-
+export function SubWidget({ title, userInfo, isLoading }: SubWidgetProps) {
     return (
         <div className="sub-widget">
-            <h2>{title}</h2>
-            {userInfo && (
-                <button onClick={() => onActionClick(userInfo.id)}>
-                    µã»÷²Ù×÷ {userInfo.name}
-                </button>
-            )}
+            <p>{isLoading ? 'åŠ è½½ä¸­...' : `${title}${userInfo ? `ï¼š${userInfo.name}` : ''}`}</p>
         </div>
     );
 }

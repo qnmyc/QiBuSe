@@ -1,7 +1,7 @@
 :root {
-  font-family: 'Segoe UI', sans-serif;
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
   color: #111111;
-  background: #f3f3f3;
+  background: #d6eef7;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -20,4 +20,5 @@ body,
 
 body {
   margin: 0;
+  background: #d6eef7;
 }
