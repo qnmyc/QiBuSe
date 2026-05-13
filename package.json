@@ -1,0 +1,30 @@
+{
+  "name": "high-school-electromagnetism-lab-system",
+  "version": "1.0.0",
+  "displayName": "高中物理电磁学实验系统",
+  "description": "用于 Web 开发的 TypeScript 高中物理电磁学实验系统。",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/1ris09180919/QiBuSe.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/1ris09180919/QiBuSe/issues"
+  },
+  "homepage": "https://github.com/1ris09180919/QiBuSe#readme",
+  "dependencies": {
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.184.1",
+    "typescript": "^6.0.3"
+  }
+}
