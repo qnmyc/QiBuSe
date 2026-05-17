@@ -1,13 +1,7 @@
-import { ExperimentState } from "../../global/ExperimentState.js";
-import { Message } from "../../global/Message.js";
-import { MessageReceiver } from "../../global/MessageReceiver.js";
-import { MessageTypes } from "../../global/MessageTypes.js";
-import { DerivedQuantityCalculator } from "../analysis/DerivedQuantityCalculator.js";
+import { ExperimentState } from "../../app/ExperimentState.js";
 import { CircuitElement } from "../circuit/CircuitElement.js";
 import { CircuitSolver } from "../circuit/CircuitSolver.js";
 import { DataRecorder } from "../data/DataRecorder.js";
-import { ErrorDetector } from "../errors/ErrorDetector.js";
-import { Integrator } from "../integration/Integrator.js";
 import { Vec3 } from "../math/Vec3.js";
 import { ChargedParticle } from "../objects/ChargedParticle.js";
 import { Field } from "../objects/Field.js";
@@ -16,10 +10,17 @@ import { MovingBody } from "../objects/MovingBody.js";
 import { RailSystem } from "../objects/RailSystem.js";
 import { UniformElectricField } from "../objects/UniformElectricField.js";
 import { UniformMagneticField } from "../objects/UniformMagneticField.js";
+import { ConstraintSystem } from "../systems/ConstraintSystem.js";
+import { ElectromagneticSystem } from "../systems/ElectromagneticSystem.js";
+import { ErrorSystem } from "../systems/ErrorSystem.js";
+import { MotionSystem } from "../systems/MotionSystem.js";
+import { PhysicsStepContext } from "../systems/PhysicsStepContext.js";
+import { PhysicsSystem } from "../systems/PhysicsSystem.js";
+import { RecordingSystem } from "../systems/RecordingSystem.js";
 import { PhysicsRenderSnapshot } from "./PhysicsRenderSnapshot.js";
 import { TimeStepper } from "./TimeStepper.js";
 
-export class PhysicsWorld implements MessageReceiver {
+export class PhysicsWorld {
   readonly particles: ChargedParticle[] = [];
   readonly metalBars: MetalBar[] = [];
   readonly railSystems: RailSystem[] = [];
@@ -29,20 +30,31 @@ export class PhysicsWorld implements MessageReceiver {
   readonly dataRecorder = new DataRecorder();
   readonly circuitSolver = new CircuitSolver();
 
+  private readonly systems: PhysicsSystem[] = [
+    new ElectromagneticSystem(),
+    new MotionSystem(),
+    new ConstraintSystem(),
+    new ErrorSystem(),
+    new RecordingSystem(),
+  ];
+
   experimentState = ExperimentState.Normal;
 
-  receive(message: Message): void {
+  receive(message: { type: string; data?: unknown; payload?: unknown }): void {
+    const payload = message.payload ?? message.data;
     switch (message.type) {
-      case MessageTypes.SetMagneticField:
-        this.setUniformMagneticField(this.readVector(message.data));
+      case "SET_B":
+        this.setUniformMagneticField(this.readVector(payload));
         break;
-      case MessageTypes.SetElectricField:
-        this.setUniformElectricField(this.readVector(message.data));
+      case "SET_E":
+        this.setUniformElectricField(this.readVector(payload));
         break;
-      case MessageTypes.AddParticle:
-        this.addParticle(message.data as ChargedParticle);
+      case "ADD_PARTICLE":
+        if (payload instanceof ChargedParticle) {
+          this.addParticle(payload);
+        }
         break;
-      case MessageTypes.ResetPhysics:
+      case "RESET_PHYSICS":
         this.reset();
         break;
       default:
@@ -82,6 +94,10 @@ export class PhysicsWorld implements MessageReceiver {
     this.circuitElements.push(element);
   }
 
+  getBodies(): MovingBody[] {
+    return [...this.particles, ...this.metalBars];
+  }
+
   createRenderSnapshot(): PhysicsRenderSnapshot {
     const bodies = this.getBodies().map((body) => ({
       name: body.name,
@@ -113,61 +129,25 @@ export class PhysicsWorld implements MessageReceiver {
   }
 
   private stepOnce(): void {
-    for (const bar of this.metalBars) {
-      bar.updateInducedEMF();
+    const shared = new Map<string, unknown>();
+    const context: PhysicsStepContext = {
+      bodies: this.getBodies(),
+      metalBars: this.metalBars,
+      fields: this.fields,
+      circuitElements: this.circuitElements,
+      circuitSolver: this.circuitSolver,
+      dataRecorder: this.dataRecorder,
+      dt: this.timeStepper.dt,
+      time: this.timeStepper.simTime,
+      shared,
+    };
+
+    for (const system of this.systems) {
+      system.update(context);
     }
 
-    let circuitCurrent = 0;
-    try {
-      this.circuitSolver.solve(this.circuitElements);
-      this.experimentState = ErrorDetector.checkCircuit(this.circuitElements);
-    } catch {
-      this.experimentState = ExperimentState.CircuitShort;
-    }
-
-    for (const bar of this.metalBars) {
-      circuitCurrent = this.circuitSolver.getCurrentThrough(bar.myCircuitElement);
-      const ampereForce = bar.rail.barDirection
-        .multiplyScalar(circuitCurrent * bar.effectiveLength)
-        .cross(bar.rail.getMagneticFieldAt(bar.position));
-      bar.setExternalForce(ampereForce);
-    }
-
-    const bodies = this.getBodies();
-    for (const body of bodies) {
-      body.prepareStep();
-      for (const field of this.fields) {
-        body.addForce(field.getForceOn(body));
-      }
-      Integrator.semiImplicitEuler(body, this.timeStepper.dt);
-    }
-
-    for (const bar of this.metalBars) {
-      bar.applyRailConstraint();
-      const barState = ErrorDetector.checkMetalBarOnRail(bar);
-      if (barState !== ExperimentState.Normal) {
-        this.experimentState = barState;
-      }
-    }
-
-    this.recordDerivedQuantities(circuitCurrent);
-  }
-
-  private recordDerivedQuantities(circuitCurrent: number): void {
-    const values: Record<string, number> = {};
-
-    for (const body of this.getBodies()) {
-      const derived = DerivedQuantityCalculator.calculateForBody(body, this.fields, circuitCurrent);
-      for (const [key, value] of Object.entries(derived)) {
-        values[`${body.name}.${key}`] = value;
-      }
-    }
-
-    this.dataRecorder.record(this.timeStepper.simTime, values);
-  }
-
-  private getBodies(): MovingBody[] {
-    return [...this.particles, ...this.metalBars];
+    this.experimentState =
+      (shared.get("experimentState") as ExperimentState | undefined) ?? ExperimentState.Normal;
   }
 
   private setUniformMagneticField(vector: Vec3): void {

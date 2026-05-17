@@ -1,4 +1,4 @@
-import { ExperimentState } from "../../global/ExperimentState.js";
+import { ExperimentState } from "../../app/ExperimentState.js";
 import { CircuitElement } from "../circuit/CircuitElement.js";
 import { Conductor } from "../circuit/Conductor.js";
 import { DCVoltageSource } from "../circuit/DCVoltageSource.js";
@@ -8,7 +8,7 @@ import { MetalBar } from "../objects/MetalBar.js";
 export class ErrorDetector {
   static checkCircuit(elements: CircuitElement[]): ExperimentState {
     if (elements.length === 0) {
-      return ExperimentState.CircuitOpen;
+      return ExperimentState.Normal;
     }
 
     const nodes = [...new Set(elements.flatMap((element) => [element.nodeA, element.nodeB]))];
